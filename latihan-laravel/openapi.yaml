@@ -1,13 +1,13 @@
 openapi: 3.0.3
 info:
   title: API Pemrograman Web II - Laravel
-  version: 1.0.2
+  version: 1.0.3
   description: 'Dokumentasi API Laravel: status, mahasiswa, mata kuliah, dan program
     studi. Endpoint selain status memerlukan token Sanctum. Operasi perubahan data
     memerlukan token ability sesuai sumber daya.'
 servers:
-- url: http://127.0.0.1/laravel/api
-  description: Reverse proxy Nginx (deployment lokal)
+- url: https://127.0.0.1/laravel/api
+  description: Reverse proxy Nginx HTTPS (deployment lokal)
 - url: http://172.23.208.1:8000/api
   description: Laravel langsung (Windows, alamat WSL saat pengujian)
 tags:

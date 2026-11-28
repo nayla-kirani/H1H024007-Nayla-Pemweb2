@@ -20,3 +20,12 @@ type PermintaanLogin struct {
 	Email     string `json:"email" validate:"required,email"`
 	KataSandi string `json:"kata_sandi" validate:"required"`
 }
+
+type PermintaanPembaruanMahasiswa struct {
+	ProgramStudiID *uint    `json:"program_studi_id" validate:"omitempty,gte=1"`
+	Nama           *string  `json:"nama" validate:"omitempty,min=3,max=100"`
+	Email          *string  `json:"email" validate:"omitempty,email,max=100"`
+	Angkatan       *int     `json:"angkatan" validate:"omitempty,gte=2000,lte=2100"`
+	Ipk            *float64 `json:"ipk" validate:"omitempty,gte=0,lte=4"`
+	Aktif          *bool    `json:"aktif"`
+}

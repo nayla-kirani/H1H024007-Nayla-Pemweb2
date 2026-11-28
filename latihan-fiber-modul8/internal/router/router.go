@@ -2,6 +2,8 @@ package router
 
 import (
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/limiter"
+	"time"
 
 	"latihan-fiber/internal/handler"
 	"latihan-fiber/internal/middleware"
@@ -20,7 +22,16 @@ func SetupRoutes(app *fiber.App) {
 
 	// Registrasi dan login
 	api.Post("/auth/registrasi", handler.Registrasi)
-	api.Post("/auth/login", handler.Login)
+	api.Post("/auth/login", limiter.New(limiter.Config{
+		Max:        5,
+		Expiration: time.Minute,
+		LimitReached: func(c fiber.Ctx) error {
+			return c.Status(429).JSON(fiber.Map{
+				"sukses": false,
+				"pesan":  "Terlalu banyak percobaan login",
+			})
+		},
+	}), handler.Login)
 
 	// Endpoint yang membutuhkan JWT
 	terlindungi := api.Group(

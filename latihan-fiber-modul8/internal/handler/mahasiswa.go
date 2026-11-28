@@ -121,43 +121,62 @@ func BuatMahasiswa(c fiber.Ctx) error {
 
 func PerbaruiMahasiswa(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil {
-		return fiber.NewError(400, "ID harus berupa angka")
+	if err != nil || id <= 0 {
+		return fiber.NewError(400, "ID tidak valid")
+	}
+
+	var permintaan PermintaanPembaruanMahasiswa
+
+	if err := c.Bind().Body(&permintaan); err != nil {
+		return fiber.NewError(400, "Format body tidak valid")
+	}
+
+	galat := validasi.Periksa(permintaan)
+	if galat != nil {
+		return c.Status(422).JSON(fiber.Map{
+			"sukses": false,
+			"pesan":  "Data yang dikirim tidak valid",
+			"galat":  galat,
+		})
+	}
+
+	if permintaan.Nama == nil &&
+		permintaan.Email == nil &&
+		permintaan.Angkatan == nil &&
+		permintaan.Ipk == nil &&
+		permintaan.ProgramStudiID == nil &&
+		permintaan.Aktif == nil {
+		return fiber.NewError(422, "Tidak ada data untuk diperbarui")
 	}
 
 	mahasiswa, err := repository.AmbilPerId(uint(id))
 	if err != nil {
-		return fiber.NewError(404, "Mahasiswa tidak ditemukan")
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return fiber.NewError(404, "Mahasiswa tidak ditemukan")
+		}
+		return fiber.NewError(500, "Gagal mengambil data")
 	}
 
-	var permintaan PermintaanMahasiswa
-
-	err = c.Bind().Body(&permintaan)
-	if err != nil {
-		return fiber.NewError(400, "Format body tidak valid")
+	if permintaan.Nama != nil {
+		mahasiswa.Nama = *permintaan.Nama
 	}
-
-	if permintaan.Nama != "" {
-		mahasiswa.Nama = permintaan.Nama
+	if permintaan.Email != nil {
+		mahasiswa.Email = *permintaan.Email
 	}
-	if permintaan.Email != "" {
-		mahasiswa.Email = permintaan.Email
+	if permintaan.Angkatan != nil {
+		mahasiswa.Angkatan = *permintaan.Angkatan
 	}
-	if permintaan.Angkatan > 0 {
-		mahasiswa.Angkatan = permintaan.Angkatan
+	if permintaan.Ipk != nil {
+		mahasiswa.Ipk = *permintaan.Ipk
 	}
-	if permintaan.Ipk > 0 {
-		mahasiswa.Ipk = permintaan.Ipk
-	}
-	if permintaan.ProgramStudiID > 0 {
-		mahasiswa.ProgramStudiID = permintaan.ProgramStudiID
+	if permintaan.ProgramStudiID != nil {
+		mahasiswa.ProgramStudiID = *permintaan.ProgramStudiID
 	}
 	if permintaan.Aktif != nil {
 		mahasiswa.Aktif = *permintaan.Aktif
 	}
 
-	err = repository.Perbarui(&mahasiswa)
-	if err != nil {
+	if err := repository.Perbarui(&mahasiswa); err != nil {
 		return fiber.NewError(422, "Gagal memperbarui data")
 	}
 

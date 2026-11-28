@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
   title: API Pemrograman Web II - Go Fiber
-  version: 1.0.2
+  version: 1.0.3
   description: 'Dokumentasi API Go Fiber: status, autentikasi JWT, CRUD dan pemulihan
-    mahasiswa.'
+    mahasiswa. Pembatasan laju login dan validasi pembaruan data telah ditambahkan.'
 servers:
-- url: http://127.0.0.1/fiber/api
-  description: Reverse proxy Nginx (deployment lokal)
+- url: https://127.0.0.1/fiber/api
+  description: Reverse proxy Nginx HTTPS (deployment lokal)
 - url: http://127.0.0.1:3000/api
   description: Fiber langsung (WSL)
 tags:
@@ -99,6 +99,21 @@ paths:
                 $ref: '#/components/schemas/Validasi'
         '500':
           description: Gagal menerbitkan token
+        '429':
+          description: Terlalu banyak percobaan login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                    example: false
+                  pesan:
+                    type: string
+                    example: Terlalu banyak percobaan login
+      description: Maksimal lima permintaan per menit pada limiter lokal; permintaan
+        berikutnya ditolak dengan HTTP 429.
   /auth/profil:
     get:
       tags:
@@ -321,8 +336,8 @@ paths:
       tags:
       - Mahasiswa
       summary: Memperbarui mahasiswa
-      description: Khusus admin dan dosen. Handler memperbarui sebagian atribut dan
-        belum memanggil validator input.
+      description: Khusus admin dan dosen. Minimal satu atribut yang tidak null harus
+        disertakan; validasi dilakukan sebelum mengakses basis data.
       security:
       - bearerAuth: []
       requestBody:
@@ -346,11 +361,12 @@ paths:
                   data:
                     $ref: '#/components/schemas/Mahasiswa'
         '400':
-          description: ID tidak valid
+          description: ID tidak valid atau format body tidak valid
         '404':
           description: Mahasiswa tidak ditemukan
         '422':
-          description: Gagal memperbarui data
+          description: Validasi gagal, tidak ada data untuk diperbarui, atau gagal
+            memperbarui data
         '401':
           description: Token tidak ada, tidak valid atau dicabut
         '500':
@@ -491,26 +507,34 @@ components:
         program_studi_id:
           type: integer
           example: 1
-          description: Hanya nilai lebih dari 0 diproses
+          minimum: 1
         nama:
           type: string
           example: Eko Saputra
+          minLength: 3
+          maxLength: 100
         email:
           type: string
           example: eko@example.com
+          format: email
+          maxLength: 100
         angkatan:
           type: integer
           example: 2025
-          description: Hanya nilai lebih dari 0 diproses
+          minimum: 2000
+          maximum: 2100
         ipk:
           type: number
           example: 3.55
-          description: Hanya nilai lebih dari 0 diproses oleh handler saat ini
+          minimum: 0
+          maximum: 4
+          description: Nilai 0 hingga 4, termasuk 0.
         aktif:
           type: boolean
           nullable: true
           example: true
           description: Nilai boolean yang disertakan diproses
+      minProperties: 1
     Mahasiswa:
       type: object
       description: Objek model Mahasiswa; struktur serialisasi lengkap belum diperiksa.
