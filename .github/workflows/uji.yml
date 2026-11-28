@@ -1,0 +1,29 @@
+name: Uji Otomatis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  uji-go:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: latihan-fiber-modul8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: latihan-fiber-modul8/go.mod
+          cache-dependency-path: latihan-fiber-modul8/go.sum
+
+      - run: go mod download
+      - run: go vet ./...
+      - run: go test ./... -cover

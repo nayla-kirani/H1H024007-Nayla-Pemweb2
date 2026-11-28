@@ -1,0 +1,561 @@
+openapi: 3.0.3
+info:
+  title: API Pemrograman Web II - Go Fiber
+  version: 1.0.1
+  description: 'Dokumentasi API Go Fiber: status, autentikasi JWT, CRUD dan pemulihan mahasiswa.'
+servers:
+  - url: http://localhost:3000/api
+    description: Server pengembangan lokal
+tags:
+  - name: Status
+  - name: Autentikasi
+  - name: Mahasiswa
+paths:
+  /status:
+    get:
+      tags:
+        - Status
+      summary: Memeriksa status Fiber
+      responses:
+        '200':
+          description: API aktif
+  /auth/registrasi:
+    post:
+      tags:
+        - Autentikasi
+      summary: Mendaftarkan pengguna
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registrasi'
+      responses:
+        '201':
+          description: Registrasi berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Pengguna'
+        '400':
+          description: Format body tidak valid
+        '422':
+          description: Data tidak valid atau gagal disimpan
+        '500':
+          description: Gagal memproses kata sandi
+  /auth/login:
+    post:
+      tags:
+        - Autentikasi
+      summary: Login dan memperoleh JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      pengguna:
+                        $ref: '#/components/schemas/Pengguna'
+                      token:
+                        type: string
+                        description: JWT akses
+                      tipe:
+                        type: string
+                        example: Bearer
+        '400':
+          description: Format body tidak valid
+        '401':
+          description: Kredensial salah
+        '422':
+          description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Validasi'
+        '500':
+          description: Gagal menerbitkan token
+  /auth/profil:
+    get:
+      tags:
+        - Autentikasi
+      summary: Menampilkan profil
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil ditemukan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Pengguna'
+        '404':
+          description: Pengguna tidak ditemukan
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+  /auth/segarkan:
+    post:
+      tags:
+        - Autentikasi
+      summary: Memperbarui JWT dan mencabut token lama
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token disegarkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: JWT akses
+                      tipe:
+                        type: string
+                        example: Bearer
+        '403':
+          description: Peran tidak diketahui
+        '409':
+          description: Token baru belum berbeda
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+  /auth/logout:
+    post:
+      tags:
+        - Autentikasi
+      summary: Mencabut token aktif
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+  /mahasiswa:
+    get:
+      tags:
+        - Mahasiswa
+      summary: Menampilkan daftar mahasiswa
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cari
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: angkatan
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: halaman
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: per_halaman
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Daftar berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Mahasiswa'
+                  meta:
+                    type: object
+                    properties:
+                      halaman:
+                        type: integer
+                      per_halaman:
+                        type: integer
+                      total:
+                        type: integer
+                      total_halaman:
+                        type: integer
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+    post:
+      tags:
+        - Mahasiswa
+      summary: Menambah mahasiswa
+      description: Khusus admin dan dosen.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InputMahasiswa'
+      responses:
+        '201':
+          description: Data berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Mahasiswa'
+        '400':
+          description: Format body tidak valid
+        '422':
+          description: Validasi atau penyimpanan gagal
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+        '403':
+          description: Peran tidak diizinkan
+  /mahasiswa/{id}:
+    get:
+      tags:
+        - Mahasiswa
+      summary: Menampilkan detail mahasiswa
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data ditemukan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Mahasiswa'
+        '400':
+          description: ID tidak valid
+        '404':
+          description: Mahasiswa tidak ditemukan
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+    put:
+      tags:
+        - Mahasiswa
+      summary: Memperbarui mahasiswa
+      description: Khusus admin dan dosen. Handler memperbarui sebagian atribut dan belum memanggil validator input.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMahasiswa'
+      responses:
+        '200':
+          description: Data diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Mahasiswa'
+        '400':
+          description: ID tidak valid
+        '404':
+          description: Mahasiswa tidak ditemukan
+        '422':
+          description: Gagal memperbarui data
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+        '403':
+          description: Peran tidak diizinkan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+    delete:
+      tags:
+        - Mahasiswa
+      summary: Menghapus mahasiswa
+      description: Khusus admin.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+        '400':
+          description: ID tidak valid
+        '404':
+          description: Mahasiswa tidak ditemukan
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+        '403':
+          description: Peran tidak diizinkan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+  /mahasiswa/{id}/restore:
+    post:
+      tags:
+        - Mahasiswa
+      summary: Memulihkan mahasiswa
+      description: Khusus admin.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Data dipulihkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+        '400':
+          description: ID tidak valid
+        '404':
+          description: Mahasiswa tidak ditemukan
+        '401':
+          description: Token tidak ada, tidak valid atau dicabut
+        '500':
+          description: Kesalahan internal atau gagal memeriksa token
+        '403':
+          description: Peran tidak diizinkan
+components:
+  schemas:
+    InputMahasiswa:
+      type: object
+      properties:
+        program_studi_id:
+          type: integer
+          example: 1
+          description: ID program studi yang tersedia
+          minimum: 1
+        nim:
+          type: string
+          maxLength: 20
+          example: H1A125001
+          minLength: 5
+          description: Harus memenuhi validator khusus nim_h
+        nama:
+          type: string
+          maxLength: 100
+          example: Eko Saputra
+          minLength: 3
+        email:
+          type: string
+          format: email
+          maxLength: 100
+          example: eko@example.com
+        angkatan:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+          example: 2025
+        ipk:
+          type: number
+          minimum: 0
+          maximum: 4
+          example: 3.55
+          default: 0
+        aktif:
+          type: boolean
+          nullable: true
+          example: true
+          default: true
+      required:
+        - program_studi_id
+        - nim
+        - nama
+        - email
+        - angkatan
+    UpdateMahasiswa:
+      type: object
+      properties:
+        program_studi_id:
+          type: integer
+          example: 1
+          description: Hanya nilai lebih dari 0 diproses
+        nama:
+          type: string
+          example: Eko Saputra
+        email:
+          type: string
+          example: eko@example.com
+        angkatan:
+          type: integer
+          example: 2025
+          description: Hanya nilai lebih dari 0 diproses
+        ipk:
+          type: number
+          example: 3.55
+          description: Hanya nilai lebih dari 0 diproses oleh handler saat ini
+        aktif:
+          type: boolean
+          nullable: true
+          example: true
+          description: Nilai boolean yang disertakan diproses
+    Mahasiswa:
+      type: object
+      description: Objek model Mahasiswa; struktur serialisasi lengkap belum diperiksa.
+      additionalProperties: true
+    Pengguna:
+      type: object
+      description: Objek model Pengguna; struktur serialisasi lengkap belum diperiksa.
+      additionalProperties: true
+    Registrasi:
+      type: object
+      properties:
+        nama:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 100
+        kata_sandi:
+          type: string
+          minLength: 8
+          format: password
+      required:
+        - nama
+        - email
+        - kata_sandi
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        kata_sandi:
+          type: string
+          format: password
+      required:
+        - email
+        - kata_sandi
+    Validasi:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+        pesan:
+          type: string
+        galat: {}
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
