@@ -2,8 +2,9 @@
 
 use App\Http\Controllers\Api\MahasiswaController;
 use App\Http\Controllers\Api\MatakuliahController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\ProgramStudiController;
+use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
 Route::get('/status', function () {
     return response()->json([
@@ -13,11 +14,28 @@ Route::get('/status', function () {
     ]);
 });
 
+Route::name('api.')->middleware('auth:sanctum')->group(function () {
 
-Route::apiResource('mahasiswa', MahasiswaController::class);
-Route::apiResource('matakuliah', MatakuliahController::class);
+    Route::apiResource('mahasiswa', MahasiswaController::class)
+        ->only(['index', 'show']);
 
-Route::get(
-    '/program-studi/{programStudi}/mahasiswa',
-    [ProgramStudiController::class, 'mahasiswa']
-);
+    Route::apiResource('matakuliah', MatakuliahController::class)
+        ->only(['index', 'show']);
+
+    Route::get(
+        '/program-studi/{programStudi}/mahasiswa',
+        [ProgramStudiController::class, 'mahasiswa']
+    );
+
+    Route::middleware(CheckAbilities::class . ':mahasiswa:tulis')
+        ->group(function () {
+            Route::apiResource('mahasiswa', MahasiswaController::class)
+                ->only(['store', 'update', 'destroy']);
+        });
+
+    Route::middleware(CheckAbilities::class . ':matakuliah:tulis')
+        ->group(function () {
+            Route::apiResource('matakuliah', MatakuliahController::class)
+                ->only(['store', 'update', 'destroy']);
+        });
+});

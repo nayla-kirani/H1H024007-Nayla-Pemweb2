@@ -1,20 +1,23 @@
 openapi: 3.0.3
 info:
   title: API Pemrograman Web II - Go Fiber
-  version: 1.0.1
-  description: 'Dokumentasi API Go Fiber: status, autentikasi JWT, CRUD dan pemulihan mahasiswa.'
+  version: 1.0.2
+  description: 'Dokumentasi API Go Fiber: status, autentikasi JWT, CRUD dan pemulihan
+    mahasiswa.'
 servers:
-  - url: http://localhost:3000/api
-    description: Server pengembangan lokal
+- url: http://127.0.0.1/fiber/api
+  description: Reverse proxy Nginx (deployment lokal)
+- url: http://127.0.0.1:3000/api
+  description: Fiber langsung (WSL)
 tags:
-  - name: Status
-  - name: Autentikasi
-  - name: Mahasiswa
+- name: Status
+- name: Autentikasi
+- name: Mahasiswa
 paths:
   /status:
     get:
       tags:
-        - Status
+      - Status
       summary: Memeriksa status Fiber
       responses:
         '200':
@@ -22,7 +25,7 @@ paths:
   /auth/registrasi:
     post:
       tags:
-        - Autentikasi
+      - Autentikasi
       summary: Mendaftarkan pengguna
       requestBody:
         required: true
@@ -53,7 +56,7 @@ paths:
   /auth/login:
     post:
       tags:
-        - Autentikasi
+      - Autentikasi
       summary: Login dan memperoleh JWT
       requestBody:
         required: true
@@ -99,10 +102,10 @@ paths:
   /auth/profil:
     get:
       tags:
-        - Autentikasi
+      - Autentikasi
       summary: Menampilkan profil
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Profil ditemukan
@@ -124,10 +127,10 @@ paths:
   /auth/segarkan:
     post:
       tags:
-        - Autentikasi
+      - Autentikasi
       summary: Memperbarui JWT dan mencabut token lama
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Token disegarkan
@@ -160,10 +163,10 @@ paths:
   /auth/logout:
     post:
       tags:
-        - Autentikasi
+      - Autentikasi
       summary: Mencabut token aktif
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Logout berhasil
@@ -183,37 +186,37 @@ paths:
   /mahasiswa:
     get:
       tags:
-        - Mahasiswa
+      - Mahasiswa
       summary: Menampilkan daftar mahasiswa
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: cari
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: angkatan
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 0
-        - name: halaman
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 1
-            minimum: 1
-        - name: per_halaman
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 10
-            minimum: 1
-            maximum: 100
+      - name: cari
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: angkatan
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 0
+      - name: halaman
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+      - name: per_halaman
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 10
+          minimum: 1
+          maximum: 100
       responses:
         '200':
           description: Daftar berhasil diambil
@@ -245,11 +248,11 @@ paths:
           description: Kesalahan internal atau gagal memeriksa token
     post:
       tags:
-        - Mahasiswa
+      - Mahasiswa
       summary: Menambah mahasiswa
       description: Khusus admin dan dosen.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -283,10 +286,10 @@ paths:
   /mahasiswa/{id}:
     get:
       tags:
-        - Mahasiswa
+      - Mahasiswa
       summary: Menampilkan detail mahasiswa
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Data ditemukan
@@ -308,19 +311,20 @@ paths:
         '500':
           description: Kesalahan internal atau gagal memeriksa token
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            example: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          example: 1
     put:
       tags:
-        - Mahasiswa
+      - Mahasiswa
       summary: Memperbarui mahasiswa
-      description: Khusus admin dan dosen. Handler memperbarui sebagian atribut dan belum memanggil validator input.
+      description: Khusus admin dan dosen. Handler memperbarui sebagian atribut dan
+        belum memanggil validator input.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -354,19 +358,19 @@ paths:
         '403':
           description: Peran tidak diizinkan
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            example: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          example: 1
     delete:
       tags:
-        - Mahasiswa
+      - Mahasiswa
       summary: Menghapus mahasiswa
       description: Khusus admin.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Data dihapus
@@ -390,27 +394,27 @@ paths:
         '403':
           description: Peran tidak diizinkan
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            example: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          example: 1
   /mahasiswa/{id}/restore:
     post:
       tags:
-        - Mahasiswa
+      - Mahasiswa
       summary: Memulihkan mahasiswa
       description: Khusus admin.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            example: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          example: 1
       responses:
         '200':
           description: Data dipulihkan
@@ -476,11 +480,11 @@ components:
           example: true
           default: true
       required:
-        - program_studi_id
-        - nim
-        - nama
-        - email
-        - angkatan
+      - program_studi_id
+      - nim
+      - nama
+      - email
+      - angkatan
     UpdateMahasiswa:
       type: object
       properties:
@@ -531,9 +535,9 @@ components:
           minLength: 8
           format: password
       required:
-        - nama
-        - email
-        - kata_sandi
+      - nama
+      - email
+      - kata_sandi
     Login:
       type: object
       properties:
@@ -544,8 +548,8 @@ components:
           type: string
           format: password
       required:
-        - email
-        - kata_sandi
+      - email
+      - kata_sandi
     Validasi:
       type: object
       properties:
